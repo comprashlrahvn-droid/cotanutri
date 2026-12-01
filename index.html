@@ -2768,6 +2768,14 @@ function confirmOCDialog(){
   if (d.rec.avulsa) renderAnalise(d.cotId);
 }
 
+function ocEmailResumo(rec, cot, items, total, extra){
+  const fd = x => /^\d{4}-\d{2}-\d{2}/.test(String(x||'')) ? String(x).slice(8,10)+'/'+String(x).slice(5,7)+'/'+String(x).slice(0,4) : (x || '');
+  return { numero: rec.numero, data: fd(rec.data), cotacao: cot ? cot.title : '', contato: rec.contato || '', comprador: rec.comprador || '',
+    prazoPgto: rec.prazoPgto || 'A combinar', formaPgto: rec.formaPgto || '', prazoEntrega: rec.prazoEntrega || 'A combinar',
+    total: 'R$ ' + ocMoney(total), extra: extra || '', complementares: rec.complementares || '', avulsa: !!rec.avulsa,
+    itens: items.map(i => ({ codigo: i.code || '', descricao: i.name || '', qtd: Number(i.qty||0).toLocaleString('pt-BR',{maximumFractionDigits:3}), unid: i.unit || '',
+      unit: 'R$ ' + ocUnitFmt(i.unitPrice), total: 'R$ ' + ocMoney(i.total) })) };
+}
 function ocEmailBody(rec, cot, total, extra){
   const linhas = ['Prezados,', ''];
   if (extra) linhas.push(extra, '');
@@ -2824,6 +2832,7 @@ async function sendOCByEmail(){
       cnpj: resp.cnpj, to: emails,
       subject: 'Ordem de Compra ' + rec.numero + ' — Associação Hospitalar Vila Nova',
       body: ocEmailBody(rec, cot, total, document.getElementById('oc-msg-extra').value.trim()),
+      resumo: ocEmailResumo(rec, cot, items, total, document.getElementById('oc-msg-extra').value.trim()), logoBase64: OC_LOGO_B64,
       filename: fileName, pdfBase64, replyTo: userEmail, ccEmail: userEmail,
       fromName: 'Associação Hospitalar Vila Nova — Compras',
       meta: { cotacaoId: cotId, numero: rec.numero, fornecedor: resp.razaoSocial, usuario: rec.comprador }
